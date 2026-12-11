@@ -1,0 +1,50 @@
+name: Gerar IPA
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar o app
+        run: |
+          mkdir -p Payload/TreinoRPG.app
+          xcrun --sdk iphoneos swiftc \
+            -target arm64-apple-ios16.0 \
+            -swift-version 5 \
+            -parse-as-library -O \
+            TreinoRPG.swift \
+            -o Payload/TreinoRPG.app/TreinoRPG
+
+      - name: Criar Info.plist
+        run: |
+          P=Payload/TreinoRPG.app/Info.plist
+          plutil -create xml1 $P
+          plutil -insert CFBundleExecutable -string TreinoRPG $P
+          plutil -insert CFBundleIdentifier -string com.meuapp.treinorpg $P
+          plutil -insert CFBundleName -string TreinoRPG $P
+          plutil -insert CFBundleDisplayName -string "Treino RPG" $P
+          plutil -insert CFBundlePackageType -string APPL $P
+          plutil -insert CFBundleInfoDictionaryVersion -string 6.0 $P
+          plutil -insert CFBundleShortVersionString -string 1.0 $P
+          plutil -insert CFBundleVersion -string 1 $P
+          plutil -insert CFBundleDevelopmentRegion -string pt-BR $P
+          plutil -insert CFBundleSupportedPlatforms -json '["iPhoneOS"]' $P
+          plutil -insert DTPlatformName -string iphoneos $P
+          plutil -insert MinimumOSVersion -string 16.0 $P
+          plutil -insert LSRequiresIPhoneOS -bool true $P
+          plutil -insert UIDeviceFamily -json '[1]' $P
+          plutil -insert UILaunchScreen -json '{}' $P
+          plutil -insert UISupportedInterfaceOrientations -json '["UIInterfaceOrientationPortrait"]' $P
+
+      - name: Empacotar o IPA
+        run: zip -r TreinoRPG.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TreinoRPG-ipa
+          path: TreinoRPG.ipa
